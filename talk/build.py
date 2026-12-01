@@ -45,6 +45,7 @@ DEFAULTS = {
     "speaker_orientation": "portrait",  # portrait | landscape (landscape gives a bigger slide)
     "dpi": 150,                 # slide image resolution
     "cover_page": True,
+    "handout_columns": 1,
     "script_column_in": 3.0,    # width of the speaker-script column, inches
     "min_notes_mm": 24,         # keep at least this much ruled "Notes" space under the script
     "speaker_shows_handout_notes": True,
@@ -501,6 +502,7 @@ def write_config_tex(cfg: dict, n: int) -> None:
         rf"\newlength{{\ColW}}\setlength{{\ColW}}{{{col}in}}",
         rf"\newlength{{\MinNotes}}\setlength{{\MinNotes}}{{{cfg['min_notes_mm']}mm}}",
         r"\newif\ifSpeakerHandout" + ("\n" + (r"\SpeakerHandouttrue" if cfg["speaker_shows_handout_notes"] else r"\SpeakerHandoutfalse")),
+        rf"\newcommand{{\HandoutCols}}{{{max(1, int(cfg['handout_columns']))}}}",
         r"\newif\ifBlankLines" + ("\n" + (r"\BlankLinestrue" if cfg["handout_blank_lines"] else r"\BlankLinesfalse")),
         r"\newif\ifCover" + ("\n" + (r"\Covertrue" if cfg["cover_page"] else r"\Coverfalse")),
     ]

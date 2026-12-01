@@ -10,14 +10,42 @@
 # 1 | Stable Diffusion
 
 ## Handout
-
+Welcome to the talk, My name is Natalie Olivo out of Alicante, Spain. This is my first presentation with the AI Community here at Intellias, and I'm most looking forward to connecting with like-minded folks. This is a presentation about a fine-tuning technique for text to image applications.​
 
 ## Script
 
 # 2 | How did we get here?
 
 ## Handout
+I've been at Intellias for just over 6 months, and I've already had the chance to see a few presentations like this one. Here are some of my favorites. ​
 
+When AI Agents Collaborate: From Single Agents to Self-Improving systems where the main takeaway is ​
+
+Without governance, self improvement becomes drift.​
+
+This was available to the public, and a very valuable PSA announcement for product designers​
+
+Scala book lab by Olga Mazhara – still going on today. ​
+
+This ambitious pursuit across a 635 text continues today, and is so important because building scalable agentic systems borrows from functional programming a lot. ​
+
+Specifically, that both share properties of enabling local reasoning, and composition. ​
+
+This weekly book club takes on example problems each week that take the title "Prompt Engineer" to the next level.​
+
+At Intellias Learning week, we got to come together and learn about other peoples' client experiences with AI.​
+
+We started the week by clarifying what enterprises really mean when they say they've adopted AI​
+
+We covered which approaches to AI adoption work, by route of which approaches really call upon a consultant to redirect, or even, be the blame.​
+
+I left encouraged, by how much potential is yet to be filled. And how we at Intellias are considering the whole design, the whole life cycle.​
+
+The Linear Algebra of Prompts is what really inspired me though, because somewhere between the suite of skills that it takes to bring AI to life, we take time to review the math theory under the hood.​
+
+​
+
+This presentation is influenced by each of these. It goes deep into the theory, but in my own approach. I love understanding the building blocks so I can recompose them how I need. In this talk, I insist you come with me. I've taken some creative liberties in how I present the information, and you might not like them. But hopefully the discourse lets something new stick, and opens our eyes to become better problem solvers.​
 
 ## Script
 
@@ -25,6 +53,27 @@
 
 ## Handout
 
+As a warning, I am not going to spend much time doing personalized setup advice. But I will be yapping about theory for a while, so you can tinker with it. ​
+
+Quickstart tips:​
+
+Use a Google Drive (log in from your personal computer)​
+
+Use Google Colab​
+
+Select the T4 Compute, this is GPU enabled. If this is your first time, it will fall within the free tier​
+
+If not, you can opt into a pay-as-you-go plan, around 10 euros​
+
+Create a Huggingface Key - free​
+
+You can use my content to quickstart, but I'd rather you use your own! You can use anywhere between 8-20 photos.​
+
+If you do use your own content, don't change the name of the folder (nmo-sample) - I've prioritized showing you more stuff in this notebook over cleaning up the folder name reference, so you'd have the change it in a few places.​
+
+​
+
+If you make any improvements to the repo, thank you! Please fork. ​
 
 ## Script
 
@@ -32,89 +81,327 @@
 
 ## Handout
 
+I began my career as employee 50 at what would become a unicorn startup for supply chain intelligence mapping. I started as a Machine Learning Engineer, extracting industry relevant insights from the world's news corpus each day. Each NLP service I shipped needed to be owned by me, so I needed to be able to speak to how BERT performed compared to DistillBERT, and catch drift before anybody else did. So it became a platform. It was awesome, we caught food poisoning outbreaks at the source for proactive mitigation. But when competitor went public, it was time for me to shift gears.​​
+
+Picking apart the different pieces of transformers for text was not so far off from how you do it with images. I got a role shipping an image classification solution on the edge. That means training a model, serving the inference on a tiny tiny computer (the edge device), and monitoring it with metrics, rather than real data from prod. Every bit of latency and size counted, so balancing the tradeoffs of different model compression methods was important. It was an interesting first taste of the computer vision field, I really earned my monitoring and CI/CD chops in this role, because of how the ownership of the final product was split up. ​​
+
+This was all before 2023, in the US. I was wondering the same thing as many of us: Where was AI going and where do I belong in it? I'd interview but it's an admittedly tough market out there. I figured the best way to show was to show. I began taking on personal projects to figure out how AI could help my interests. ​
+
+I reviewed what was exactly legal and possible for these all knowing LLMs to access. I compared what the old-school selenium scrapers could do compared to the LLM enabled ones. ​
+
+For my court data scraper, https://nmolivo.github.io/cuyacourts/, it would have been 600x the cost in my estimate to use an LLM based solution.​
+
+Then I looked into social media scraping, which involved creating a developer account, submitting a ToS and Privacy Policy document ahead of gaining access. I submitted to Meta my idea for a travel agent, and the tarot card reader you see in the demo.​
+
+I decided like many AI practitioners, that community and culture was in my future so I moved to the volleyball capital of Spain and accepted a role here, helping a global retail client use AI to take ownership of their ocean-sized problems. (Pipeline logs)​
+
+## Script
+Now, why should you trust me to teach you about multi-modal building blocks? Because I've been building with them since 2017.​
+# 5 | Table of Contents
+
+## Handout
+To me, it doesn't feel like a lot of these AI concepts are new, just a translation. And I'll be presenting the theory in a way that has helped me realize just how interconnected it all is.​​
+
+We'll start with reviewing where Textual Inversion, a fine-tuning technique thrives. ​
+
+We'll then review the technical components. It's perfect for that because it's a Frankenstein method, tying together NLP, CNNs, Transformers, image, text – so it's ok if you're a little rusty. ​
+
+We'll review all the ways of fine-tuning, and what they look like, before taking a deep dive into Textual Inversion​
+
+And I'll go into some tips and tricks to the fine-tuning.​
 
 ## Script
 
-# 5 | Review of the technical
+# 6 | Textual Inversion: the use cases
 
 ## Handout
+You've heard the critics: "AI art is not real art", "AI art is stealth"​. Not really helpful in addressing our gripes with the accountability model, but let's consider.
+
+At large: an individual's contribution to any given model's broader representation is infinitismally small.​
+
+But say we could tokenize (in the NFT sense) the tokens (in the text sense).​
+
+The supporting payment architecture and system would result in pennies to the artist ​– which doesn't mean we shouldn't try to build that!​
+
+It's not hard to imagine how it'd be too much different from today: "credit" goes to the individuals with the platform to claim it. ​
+
+You need fan loyalty, patents, lawyers, a team of vigilence, ie: Taylor Swift​
+
+​
+
+The thing about artists, is their fan affinities and their impact take all forms. And marketing budgets are just as mysterious.​
+
+
+In tech, we've seen this technique: if it's not art, change what it's called then.​
+
+When a tweet becomes a thread​, When a friend becomes a follower​, When a timeline becomes a feed
+
+A new term, but the grounded user experience with it remains the same. ​
+​
+
+Not far off from what you can accomplish with Textual Inversion. It starts with the existing global representation, then uses a selected sample of photos to create a new token. That token can then be used in text prompts.​
+ ​
+
+It's a type of model customization, and the file responsible for the customization can be tiny, live locally, and have a visible delete option.​
+
+- Individuals want personalization without feeling a breach of trust. ​
+
+- And more broadly, a product might want a simple negative prompt to make sure hands only have 5 fingers.​
+
+## Script
+
+# 7 | Why a tarot reader and not a therapist
+
+## Handout
+In textual inversion, we're loading up one token with images that 'define' it, and using that token in text prompts.​​
+
+How do we convey the user's sovereignty in this process? ​
+
+I suggest: assigning the role of tarot reader, fortune teller; something the user is inclined to be skeptical. ​
+
+The feminine, occult archetype has long inspired critique, and engaged critical thinking.​​
+
+What is a tarot reader? ​​
+
+A person who uses a tarot deck, usually 78 cards, to give guidance, reflection, or predictions. The reader shuffles the deck, lays cards out in a pattern called a "spread," and interprets each card's meaning based on its symbolism, position in the spread, and the question being asked.​
+​
+
+And the whole thing is a great illustration of important AI concepts:​
+
+The symbolism in the cards represents the cycle of life. They're universal, with bias, of course. ​
+
+This is like our pretrained knowledge. Like how each token has a learned embedding that encodes what it means on its own before any context.​
+
+The question being asked is the query, it conditions the interpretation.​
+
+And the Position in the spread is the positional encoding, the same card means different things in different slots.​
+
+​
+
+Before now, the fortune teller has been the oracle or guide in this vulnerable self-reflective process designed to offer insight into our life's mysteries. But now, the power, and the data, remains in the hands of the beholder.​
+
+​
+
+This demo keeps all your images in the compute, which is spun up and down, with ephemeral memory. It stores your ~3kb custom embedding locally, and can read it when the inference step is initiated.​
+
+## Script
+
+# 8 | QKV visualization
+
+## Handout
+This slide should be interpreted as art and there may be disagreements. I present to you another way to imagine Queries, Keys, Values. ​I think of it as a blanket spread on a beach.
+
+A human language corpus is captured with minimally 523 dimensions, but usually 768 dimensions, and possibly up to 1024.
+
+So it's either imagine a language so simple, it's just 2 dimensions, or imagine 523 dimensions. So while this analogy breaks down at some point, it's worthwhile to look at your blanket next time you're at the beach. 
+
+The blanket represents our entire language's combinations of keys and the depth is like the strength of connections between the words. Gravity can be thought of as the attention. 
+
+So if you think of dropping a marble, or a query, each token in the query influences the coordinates which it is dropped. Remember, the fabric represents all keys and their connection to one another.
+
+If you think of the temperature of the marble as protons revolving around it at closer or further away from its center... the wider the revolution, the greater pool of possible next values.
+
+The attention heads might mean there are 12 blankets on the beach, or 12 layers to this blanket, to capture the meaningful patterns of the 2D language. The inference step combines them all to make the best one-shot response to the query. 
+
+One symptom of very high dimensions is that asking the same question twice improves the answer. And this behavior is not entirely understood. Maybe it finds some sort of local minima the first time around. So, there is a point where model complexity necessitates prompt complexity. (Stanford, 2026) 
+
+Fine tuning has the opportunity to make a world of a difference. 
+
+Stanford. (2026, August 3). Stanford CS329A: Self-improving AI agents—Part 1, course overview [Video]. YouTube. https://www.youtube.com/watch?v=6YnLB0XbTnI
+
+## Script
+
+# 9 | Images, they're just like text
+
+## Handout
+
+Long live tokenization. The objective remains: put the input into embedding space, and let the attention heads convert them to QKV. 
+
+What makes Stable Diffusion different is instead of applying the tokenization to the whole image, it uses a Variational Autoencoder to translate the image to latent space. More on that later.
+
+Text:
+
+- Pre-processing: 
+   - Conforming to unicode, sometimes lowercasing, collapsing excess white space
+   - Break into sentence-wise pieces, done with a regex
+- Tokenization - chunk into vocabulary words. Unknown words get broken into small, known parts.
+   - Add start-of-text, end-of-text, and padding tokens (which are ignored by an attention mask later) to each sentence chunk
+   - Integer ID is mapped to each token
+- Embedding lookup - the model, not the tokenizer, can then return a vector and positional information based on the token IDs
+
+For images with CLIP:
+
+- Pre-processing
+   - Conform color mode (RGB, CMYK)
+   - Make all images the same size, and square. Can be accomplished with resizing, padding, cropping
+   - Make all pixel values in each channel between 0 and 1 by dividing by 255.
+- Normalization: subtract per-channel mean and divide by per-channel standard deviation.
+- Tokenization
+   - Split image into a grid of fixed-size patches
+   - Flatten each patch into a vector
+- Apply learned linear projection (like the lookup step with text tokens) to convert it into an embedding
+
+
+For images with Stable Diffusion (text-to-image):
+
+- Continuous latents; a VAE compresses the image into the correct size tensor.
+- Diffusion transformer then patchifies it into tokens
+- The UNET can use this in Convolutional Networks
+
+## Script
+
+# 10 | Transformers, They're just like CNNs
+
+## Handout
+Transformers have 12 attention heads across 12 layers capturing important patterns in language that are imperceptible to humans. It's ok to be reminded of feature maps in CNNs, here's where they're similar, and different.
+
+- Convolutional layers are characterized by applying learned filters (3x3 pixels), called kernels, to the input image. The output is called a feature map. 
+- Each new layer combines prior feature maps and adjusts kernel values.
+- Then, in the fully connected or pooled layer (task dependent) the feature map gets weighted depending on its significance to the final prediction. The CNN's weights are static at inference.
+- At inference, the head applies an attention computation, computed fresh from each input. A final output is composed from all the attention heads.
+
+Bottlenecks that kept earlier squence models from scaling:
+
+- Parallelism – processed tokens one at a time; training time used to grow linearly with sequence length. Now it's a few big matrix multiplications​
+
+- Direct long-range connections  - any token's connection to any other token is reference-able, not vanishing in gradients after many sequential steps​
+
+- Splitting each token into 3 learned projections – flexibility without complexity. ​
+
+In Stable Diffusion, convolutions handle local spacial structure, attention layers handle global layout and link to prompt.
+
+- The VAE (encoder and decoder)
+   - encodes an image to latent space; compresses
+   - decodes the denoised latent to a full resolution image
+  
+- The UNET (denoiser) is a hybrid of Convolutional and Attention layers
+   - Self-attention over the latent's spacial position
+   - Cross-attention against the text embedding
+
+- CLIP Embeddings (the latent space that text and images share)
+   - Purely transformer
+
+## Script
+
+# 11 | How a CNN Learns
+
+## Handout
+
+What we gained in flexibility, we lost some things CNNs are born with: the assumption of locality. And specifically when it comes to images, self-attention costs grow quadratically with the number of patches, so high resolution is expensive.
+
+Rather than the surface area representing KQV, the surface area here represents a loss surface where lower is better. The lowest point represents the optimal set of weights for the model's objective. 
+
+CNNs can be trained on relatively small datasets. The volume of data required is driven by number and similarity of classes, model size, image variety, label quality.
+
+CNNs:
+
+- Simple, clean task: thousands - tens of thousands of images
+- Multi-class classification: 1000-5000 per class
+- Fine-grained or noisy tasks: hundreds of thousands - millions
+
+Transformers:
+
+- ImageNet classifier: 1.3 million images
+- CLIP: 400 million image-text pairs
+- Stable Diffusion: billions of image text pairs
+
+Transfer learning 
+
+- Classification tasks: few hundred - few thousand images
+- Fine tuning with DreamBooth/LoRA: 5 - 30 images
+- Textual inversion: as few as 3 - 5 images
+
+Now, let's think about how to fix under or overfit when none of the parameters are comprehensible.
+
+- Overfit: Low training loss, high validation loss 
+  - Drop-out - randomly disable nodes 
+  - Weight decay - to penalize large weights, make others pick up the slack
+  - Early stopping - when loss stops improving
+  - Smaller, simpler model
+  - Batch normalization
+- Underfit: both losses high and similar
+  - Bigger model
+  - Train for longer
+  - Tune the learning rate (use an optimizer like Adam)
+  - Lower weight decay, less dropout
+
+## Script
+
+# 12 | Loss functions
+
+## Handout
+Creating a loss surface is task dependent, you must be able to calculate the difference between a correct prediction and an incorrect one across a continuous and sloped plane. 
+
+This slide is for reference, and completeness. Loss functions represent what you're optimizing to reach your objective. Cross entropy for example, is a measure that grows when the prediction is confidently wrong and shrinks when it is confidently correct. It's differentiable over all model parameters. Training against it creates greater separationg of the different classes' representations in latent space. 
+
+The loss functions must match the nature of the prediction, discrete or continuous. For example, when each example can have several labels at once, binary cross-entropy calculates a probability for each label.
+
+Contrastive learning is used in CLIP, it pulls matching pairs together and pushes mismatched pairs apart. 
 
 
 ## Script
 
-# 6 | Images, they're just like text
+# 13 | Text to Image latent space
 
 ## Handout
+As if representing the data wasn't enough, you also need to make sure your scoring and loss functions represent what you're optimizing for. 
 
+Scoring ranks the candidates
+Loss judges the ranking
+
+Now when you think of converging Text and Images to share a latent space, you start somewhere. The KQV representations from Transformers.
+
+To adjust them appropriately, it took 400 million captioned images. And the brilliance of transformers is that there's dynamic semantics, meaning it should have some image representation for every text in its corpus even if it wasn't explicitly trained to recognize a "queen" - it should be relatively close to terms that visually represent it; "human", "woman", "royal", "castle", "cape". 
+
+As part of its forward pass in back propegation, CLIP uses the scoring function, cosine similarity, to measure the similarity between the image and text embedding.
+
+Once the full set of scores is obtained, back propegation can start. The loss function is cross entropy again, but it's specifically Contrastive Loss when the classes are other items in the batch instead of a fixed label set.
+
+Fun facts about CLIP:
+
+- Only encodes, never decodes
+- 400 million image/caption pairs
+- Predicts a bag-of-words encoding of the caption, not the exact caption - 4x efficiency gain in training
+- Has a 77 token limit for the input, so likely 75 usable tokens. Silently truncates more.
+- Has 768 dimensions
 
 ## Script
 
-# 7 | Transformers, they're just like CNNs
+# 14 | Training loop steps
 
 ## Handout
+What do we mean by Optimizer? Usually ADAM - Adaptive Moment Estimation. It gives an effective step size to every weight. 
 
+- Slows down if weight is taking too big of steps
+- Speeds up if weight is taking too slow of steps. 
+- Makes sure not to climb up the other side of the loss divot.
+- Layers on top of learning rate and schedules.
+- Converges faster with less tuning 
 
 ## Script
 
-# 8 | CNNs
+# 15 | Stable Diffusion UNet
 
 ## Handout
+Special because it operates completely in latent space, and uses image downsampling on the left side, the encoder, and upsampling on the right side, the decoder. With cross-attention to inform the decoder of the more global features captured from the encoder side.
 
+- At the larger dimensions, it captures local, fine-graiuned structures like texture, color transitions, noise patterns, small details
+   - Carries the least semantic meaning
+- At the mid dimensions, the skip connections cary the high-resolution encoder features to the decoder.
+- At the smaller dimensions, it learns global structure, like overall composition, object layout, pose, scene type, and "what is where"
+   - Text prompt has the strongest effect here.
 
 ## Script
 
-# 9 | Text/image latent space
+# 16 | Stable Diffusion Inference
 
 ## Handout
+Inference takes a matter of seconds
 
-
-## Script
-
-# 10 | Training loop steps
-
-## Handout
-
-
-## Script
-
-# 11 | Text to Image Training
-
-## Handout
-
-
-## Script
-
-# 12 | Text to Image Inference
-
-## Handout
-
-
-## Script
-
-# 13 | Text to Image fine tuning
-
-## Handout
-
-
-## Script
-
-# 14 | Fine Tuning: Textual Inversion
-
-## Handout
-
-
-## Script
-
-# 15 | Fine Tuning: Textual Inversion
-
-## Handout
-
-
-## Script
-
-# 16 | Textual Inversion
-
-## Handout
+- It starts with pure random Gaussian noise and the UNET produces an output of predicted noise at each time step.
+- Then the scheduler takes that output to remove a bit of the noise and the result feeds the next step. 
+- Starting at the top of the U again, with a slightly cleaner latent, the UNET denoises again.
+- Controlled with number of steps, 20-50 and steered with text prompt.
 
 
 ## Script

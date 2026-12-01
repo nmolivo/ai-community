@@ -8,6 +8,7 @@
 \usepackage{fancyhdr}
 \usepackage{graphicx}
 \usepackage{tikz}
+\usepackage{multicol}
 \usetikzlibrary{calc}
 \usepackage{listings}
 
@@ -117,7 +118,12 @@
   \renewcommand{\CurSlide}{#2}%
   \SlideFrame{build/slides/slide-#1.png}\par
   \vspace{4mm}%
-  \input{build/tex/handout-#1.tex}\par
+  \ifnum\HandoutCols>1
+    \setlength{\columnsep}{8mm}\setlength{\columnseprule}{0.3pt}%
+    \begin{multicols}{\HandoutCols}\input{build/tex/handout-#1.tex}\end{multicols}\par
+  \else
+    \input{build/tex/handout-#1.tex}\par
+  \fi
   \ifBlankLines\vspace{2mm}\RuledLines{8.5mm}\fi
   \clearpage}
 
