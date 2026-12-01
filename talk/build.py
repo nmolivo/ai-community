@@ -40,6 +40,7 @@ DEFAULTS = {
     "date": "",
     "deck_dir": "deck",
     "deck_file": "",            # optional: force a specific file inside deck_dir
+    "handout_columns": 1,
     "notes_file": "notes/notes.md",
     "paper": "letter",          # letter | a4
     "speaker_orientation": "portrait",  # portrait | landscape (landscape gives a bigger slide)
@@ -502,7 +503,7 @@ def write_config_tex(cfg: dict, n: int) -> None:
         rf"\newlength{{\ColW}}\setlength{{\ColW}}{{{col}in}}",
         rf"\newlength{{\MinNotes}}\setlength{{\MinNotes}}{{{cfg['min_notes_mm']}mm}}",
         r"\newif\ifSpeakerHandout" + ("\n" + (r"\SpeakerHandouttrue" if cfg["speaker_shows_handout_notes"] else r"\SpeakerHandoutfalse")),
-        rf"\newcommand{{\HandoutCols}}{{{max(1, int(cfg['handout_columns']))}}}",
+        rf"\newcommand{{\HandoutCols}}{{{0 if str(cfg['handout_columns']).lower() == 'auto' else max(1, int(cfg['handout_columns']))}}}",
         r"\newif\ifBlankLines" + ("\n" + (r"\BlankLinestrue" if cfg["handout_blank_lines"] else r"\BlankLinesfalse")),
         r"\newif\ifCover" + ("\n" + (r"\Covertrue" if cfg["cover_page"] else r"\Coverfalse")),
     ]

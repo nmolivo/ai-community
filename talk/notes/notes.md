@@ -57,19 +57,17 @@ As a warning, I am not going to spend much time doing personalized setup advice.
 
 Quickstart tips:​
 
-Use a Google Drive (log in from your personal computer)​
+- Use a Google Drive (log in from your personal computer)​
 
-Use Google Colab​
+- Use Google Colab​
+   - Select the T4 Compute, this is GPU enabled. If this is your first time, it will fall within the free tier​
+   - If not, you can opt into a pay-as-you-go plan, around 10 euros​
 
-Select the T4 Compute, this is GPU enabled. If this is your first time, it will fall within the free tier​
+- Create a Huggingface Key - free​
 
-If not, you can opt into a pay-as-you-go plan, around 10 euros​
+- You can use my content to quickstart, but I'd rather you use your own! You can use anywhere between 8-20 photos.​
 
-Create a Huggingface Key - free​
-
-You can use my content to quickstart, but I'd rather you use your own! You can use anywhere between 8-20 photos.​
-
-If you do use your own content, don't change the name of the folder (nmo-sample) - I've prioritized showing you more stuff in this notebook over cleaning up the folder name reference, so you'd have the change it in a few places.​
+- If you do use your own content, don't change the name of the folder (nmo-sample) - I've prioritized showing you more stuff in this notebook over cleaning up the folder name reference, so you'd have the change it in a few places.​
 
 ​
 
@@ -102,11 +100,15 @@ Now, why should you trust me to teach you about multi-modal building blocks? Bec
 ## Handout
 To me, it doesn't feel like a lot of these AI concepts are new, just a translation. And I'll be presenting the theory in a way that has helped me realize just how interconnected it all is.​​
 
+
 We'll start with reviewing where Textual Inversion, a fine-tuning technique thrives. ​
+
 
 We'll then review the technical components. It's perfect for that because it's a Frankenstein method, tying together NLP, CNNs, Transformers, image, text – so it's ok if you're a little rusty. ​
 
+
 We'll review all the ways of fine-tuning, and what they look like, before taking a deep dive into Textual Inversion​
+
 
 And I'll go into some tips and tricks to the fine-tuning.​
 
@@ -330,9 +332,9 @@ Now, let's think about how to fix under or overfit when none of the parameters a
 # 12 | Loss functions
 
 ## Handout
-Creating a loss surface is task dependent, you must be able to calculate the difference between a correct prediction and an incorrect one across a continuous and sloped plane. 
+Creating a loss surface is task dependent, you must be able to calculate the difference between a correct prediction and an incorrect one across a continuous and sloped plane.
 
-This slide is for reference, and completeness. Loss functions represent what you're optimizing to reach your objective. Cross entropy for example, is a measure that grows when the prediction is confidently wrong and shrinks when it is confidently correct. It's differentiable over all model parameters. Training against it creates greater separationg of the different classes' representations in latent space. 
+This slide is for reference, and completeness. Loss functions represent what you're optimizing to reach your objective. Cross entropy for example, is a measure that grows when the prediction is confidently wrong and shrinks when it is confidently correct. It's differentiable over all model parameters. Training against it creates greater separationg of the different classes' representations in latent space.
 
 The loss functions must match the nature of the prediction, discrete or continuous. For example, when each example can have several labels at once, binary cross-entropy calculates a probability for each label.
 

@@ -1,6 +1,6 @@
 Welcome to Stable Diffusion by Natalie Olivo
 
-To set up the demo, `textual_inversion.ipynb` you will need a GPU enabled kernel. This allows the notebook to complete the fine-tuning process in 1 hour. The export will be 3 
+To set up the demo, [`textual_inversion.ipynb`](https://colab.research.google.com/github/nmolivo/ai-community/blob/main/textual_inversion.ipynb) you will need a GPU enabled kernel. This allows the notebook to complete the fine-tuning process in 1 hour. The export will be 3 
 
 # FAQs:
 Q: Estimate time for running the textual inversion process on a CPU? 

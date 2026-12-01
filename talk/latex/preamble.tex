@@ -11,6 +11,7 @@
 \usepackage{multicol}
 \usetikzlibrary{calc}
 \usepackage{listings}
+\usepackage{multicol}
 
 % ------------------------------------------------------------------ palette
 \definecolor{pPink}{HTML}{FAD2E7}
@@ -114,16 +115,43 @@
   {\sffamily\color{ink}\TalkSpeaker\par\TalkEvent\par\TalkDate\par}%
   \clearpage}
 
+% ---- handout text area
+%  \HandoutCols = 1: one column.  2: two flowing columns.
+%  0 ("auto"): two columns; if the text fits in the left column, the right column becomes a NOTES area.
+\makeatletter
+\newsavebox{\HText}\newlength{\HColW}\newlength{\HAvail}
+\newcommand{\HandoutText}[1]{%
+  \ifnum\HandoutCols=1
+    \input{#1}\par
+  \else
+    \setlength{\columnsep}{8mm}\setlength{\columnseprule}{0.3pt}%
+    \ifnum\HandoutCols=0
+      \par\setlength{\HColW}{\dimexpr(\textwidth-\columnsep)/2\relax}%
+      \savebox{\HText}{\vbox{\hsize=\HColW\linewidth=\HColW\@parboxrestore\input{#1}\par}}%
+      \ifdim\dimexpr\ht\HText+\dp\HText\relax<\HAvail
+        \noindent\hbox to \textwidth{%
+          \vbox to \HAvail{\hsize=\HColW\box\HText\vss}\hfill
+          {\color{ink!35}\vrule width 0.3pt height \HAvail depth 0pt}\hfill
+          \vbox to \HAvail{\hsize=\HColW\linewidth=\HColW\@parboxrestore
+            {\sffamily\bfseries\footnotesize\color{acc}NOTES\par}\vspace{2mm}%
+            \RuledLines{8.5mm}}}\par
+      \else
+        \begin{multicols}{2}\input{#1}\end{multicols}\par
+      \fi
+    \else
+      \begin{multicols}{\HandoutCols}\input{#1}\end{multicols}\par
+    \fi
+  \fi}
+\makeatother
+ 
+\newsavebox{\HSlide}
 \newcommand{\HandoutPage}[2]{%
   \renewcommand{\CurSlide}{#2}%
-  \SlideFrame{build/slides/slide-#1.png}\par
+  \savebox{\HSlide}{\SlideFrame{build/slides/slide-#1.png}}%
+  \setlength{\HAvail}{\dimexpr\textheight-\ht\HSlide-\dp\HSlide-4mm-12mm\relax}%
+  \usebox{\HSlide}\par
   \vspace{4mm}%
-  \ifnum\HandoutCols>1
-    \setlength{\columnsep}{8mm}\setlength{\columnseprule}{0.3pt}%
-    \begin{multicols}{\HandoutCols}\input{build/tex/handout-#1.tex}\end{multicols}\par
-  \else
-    \input{build/tex/handout-#1.tex}\par
-  \fi
+  \HandoutText{build/tex/handout-#1.tex}%
   \ifBlankLines\vspace{2mm}\RuledLines{8.5mm}\fi
   \clearpage}
 
