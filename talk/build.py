@@ -40,6 +40,9 @@ DEFAULTS = {
     "date": "",
     "deck_dir": "deck",
     "deck_file": "",            # optional: force a specific file inside deck_dir
+    "bibliography": "",
+    "csl": "",
+    "references_title": "References",
     "handout_columns": 1,
     "notes_file": "notes/notes.md",
     "paper": "letter",          # letter | a4
@@ -98,6 +101,7 @@ def which(*names: str) -> str | None:
 def sha(data: bytes) -> str:
     return hashlib.sha1(data).hexdigest()
 
+LUASIG = sha((ROOT / "latex" / "codeblocks.lua").read_bytes())
 
 def tex_escape(s: str) -> str:
     table = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#",
@@ -425,13 +429,39 @@ def md_prepare(md: str) -> str:
     return "\n".join(out)
 
 
-def pandoc(md: str, to: str) -> str:
+def bib_args(cfg: dict, suppress: bool = True) -> list[str]:
+    if not cfg.get("bibliography"):
+        return []
+    bib = ROOT / cfg["bibliography"]
+    if not bib.exists():
+        die(f"bibliography '{cfg['bibliography']}' not found")
+    args = ["--citeproc", "--bibliography", str(bib)]
+    if suppress:
+        args += ["-M", "suppress-bibliography=true"]
+    if cfg.get("csl"):
+        csl = ROOT / cfg["csl"]
+        if not csl.exists():
+            die(f"csl '{cfg['csl']}' not found")
+        args += ["--csl", str(csl)]
+    return args
+
+
+def bib_signature(cfg: dict) -> str:
+    data = b""
+    for k in ("bibliography", "csl"):
+        if cfg.get(k) and (ROOT / cfg[k]).exists():
+            data += (ROOT / cfg[k]).read_bytes()
+    return sha(data)
+ 
+
+def pandoc(md: str, to: str, extra: list[str] | None = None) -> str:
     exe = which("pandoc")
     if not exe:
         die("pandoc not found. Install it from https://pandoc.org/installing.html")
-    args = [exe, "-f", "markdown+smart", "-t", to, "--wrap=preserve"]
+    args = [exe, "-f", "markdown+smart+hard_line_breaks", "-t", to, "--wrap=preserve"]
     if to == "latex":
         args += ["--lua-filter", str(ROOT / "latex" / "codeblocks.lua")]
+    args += extra or []
     r = subprocess.run(args, input=md_prepare(md), capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         die(f"pandoc failed:\n{r.stderr}")
@@ -453,6 +483,8 @@ def convert_notes(cfg: dict, deck: Deck) -> dict[int, str]:
     cache_file = tex / ".cache.json"
     cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
     new_cache, plain = {}, {}
+    extra = bib_args(cfg)
+    bibsig = bib_signature(cfg)
     n = len(deck.titles)
     width = max(2, len(str(n)))
     for i in range(1, n + 1):
@@ -460,16 +492,16 @@ def convert_notes(cfg: dict, deck: Deck) -> dict[int, str]:
         for part in ("handout", "script"):
             md = sec.part(part) if sec else ""
             f = tex / f"{part}-{i:0{width}d}.tex"
-            key = sha(("v3|" + md).encode())
+            key = sha(("v4|" + bibsig + md).encode())
             new_cache[f.name] = key
             if cache.get(f.name) == key and f.exists():
                 pass
             else:
-                f.write_text(pandoc(md, "latex") if md.strip() else "", encoding="utf-8")
+                f.write_text(pandoc(md, "latex", extra) if md.strip() else "", encoding="utf-8")
             if part == "script":
                 p = tex / f"script-{i:0{width}d}.txt"
                 if not (cache.get(p.name) == key and p.exists()):
-                    p.write_text(pandoc(md, "plain").strip() if md.strip() else "", encoding="utf-8")
+                    p.write_text(pandoc(md, "plain", extra).strip() if md.strip() else "", encoding="utf-8")
                 new_cache[p.name] = key
                 plain[i] = p.read_text(encoding="utf-8")
     cache_file.write_text(json.dumps(new_cache))
@@ -493,6 +525,7 @@ def write_config_tex(cfg: dict, n: int) -> None:
         rf"\newcommand{{\TalkSpeaker}}{{{tex_escape(str(cfg['speaker']))}}}",
         rf"\newcommand{{\TalkEvent}}{{{tex_escape(str(cfg['event']))}}}",
         rf"\newcommand{{\TalkDate}}{{{tex_escape(str(cfg['date']))}}}",
+        rf"\newcommand{{\RefsTitle}}{{{tex_escape(str(cfg['references_title']))}}}",
         rf"\newcommand{{\TalkNumSlides}}{{{n}}}",
         rf"\newcommand{{\FontBody}}{{{f['body']}}}",
         rf"\newcommand{{\FontHeading}}{{{f['heading']}}}",
@@ -511,10 +544,40 @@ def write_config_tex(cfg: dict, n: int) -> None:
     (BUILD / "tex" / "config.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def write_bodies(cfg: dict, n: int) -> None:
+CITE_RE = re.compile(r"(?<![\w@])@([A-Za-z0-9_][\w:.#$%&+?<>~/-]*\w)")
+BRACKET_CITE_RE = re.compile(r"\[-?@([\w:.#$%&+?<>~/-]*\w)")
+
+
+def write_references(cfg: dict) -> bool:
+    out = BUILD / "tex" / "references.tex"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("", encoding="utf-8")
+    if not cfg.get("bibliography"):
+        return False
+    notes = ROOT / cfg["notes_file"]
+    text = notes.read_text(encoding="utf-8") if notes.exists() else ""
+    bibtext = (ROOT / cfg["bibliography"]).read_text(encoding="utf-8")
+    defined = set(re.findall(r"@\w+\s*\{\s*([^,\s]+)\s*,", bibtext))
+    for k in sorted(set(BRACKET_CITE_RE.findall(text)) - defined):
+        warn(f"citation key '{k}' is used in the notes but is not in {cfg['bibliography']}")
+    cited = sorted(set(CITE_RE.findall(text)) & defined)
+    if not cited:
+        return False
+    meta = "---\nnocite: |\n  " + ", ".join("@" + k for k in cited) + "\n---\n"
+    tex = pandoc(meta, "latex", bib_args(cfg, suppress=False))
+    tex = re.sub(r"\\leavevmode\\vadjust pre\{\\hypertarget\{[^}]*\}\{\}\}%\n", "", tex)
+    tex = re.sub(r"\\hypertarget\{refs\}\{\}\n?", "", tex)
+    out.write_text(tex, encoding="utf-8")
+    say(f"  references: {len(cited)} source(s) cited")
+    return True
+ 
+
+def write_bodies(cfg: dict, n: int, has_refs: bool = False) -> None:
     width = max(2, len(str(n)))
     for kind, macro in (("handout", "HandoutPage"), ("speaker", "SpeakerPage")):
         body = [rf"\{macro}{{{i:0{width}d}}}{{{i}}}" for i in range(1, n + 1)]
+        if has_refs and kind == "handout":
+            body.append(r"\ReferencesPage")
         (BUILD / "tex" / f"{kind}-body.tex").write_text("\n".join(body) + "\n", encoding="utf-8")
 
 
@@ -612,7 +675,7 @@ def main() -> None:
 
     n = len(deck.titles)
     write_config_tex(cfg, n)
-    write_bodies(cfg, n)
+    write_bodies(cfg, n, write_references(cfg))
     prefix = (deck.pptx or deck.pdf).stem
     say("Compiling LaTeX")
     made = []

@@ -207,7 +207,7 @@ The attention heads might mean there are 12 blankets on the beach, or 12 layers 
 
 One symptom of very high dimensions is that asking the same question twice improves the answer. And this behavior is not entirely understood. Maybe it finds some sort of local minima the first time around. So, there is a point where model complexity necessitates prompt complexity. (Stanford, 2026) 
 
-Fine tuning has the opportunity to make a world of a difference. 
+Fine tuning has the opportunity to make a world of a difference. [@stanford2026cs329a, at 12:30]
 
 Stanford. (2026, August 3). Stanford CS329A: Self-improving AI agents—Part 1, course overview [Video]. YouTube. https://www.youtube.com/watch?v=6YnLB0XbTnI
 
@@ -362,7 +362,8 @@ Once the full set of scores is obtained, back propegation can start. The loss fu
 Fun facts about CLIP:
 
 - Only encodes, never decodes
-- 400 million image/caption pairs
+- 400 million image/caption pairs, [@radford2021clip]
+- The earlier LAION line of datasets were audited and found to have troublesome pairs of malign stereotypes, racist and ethnic slurs, [@birhane2021multimodal]
 - Predicts a bag-of-words encoding of the caption, not the exact caption - 4x efficiency gain in training
 - Has a 77 token limit for the input, so likely 75 usable tokens. Silently truncates more.
 - Has 768 dimensions
@@ -408,31 +409,30 @@ Inference takes a matter of seconds
 
 ## Script
 
-# 17 | Textual Inversion
+# 17 | Text to Image fine tuning
 
 ## Handout
 
 
 ## Script
 
-# 18 | 05
+# 18 | Fine Tuning: Textual Inversion
 
 ## Handout
 
 
 ## Script
 
-# 19 | Why a tarot reader and not a
+# 19 | Fine Tuning: Textual Inversion
 
 ## Handout
 
 
 ## Script
 
-# 20 | Speaker introduction (personal)
+# 20 | Textual Inversion training hyperparameters
 
 ## Handout
-
 
 ## Script
 
@@ -449,3 +449,5 @@ Inference takes a matter of seconds
 
 
 ## Script
+
+

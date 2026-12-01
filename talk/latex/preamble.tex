@@ -12,6 +12,7 @@
 \usetikzlibrary{calc}
 \usepackage{listings}
 \usepackage{multicol}
+\usepackage{url}
 
 % ------------------------------------------------------------------ palette
 \definecolor{pPink}{HTML}{FAD2E7}
@@ -115,6 +116,24 @@
   {\sffamily\color{ink}\TalkSpeaker\par\TalkEvent\par\TalkDate\par}%
   \clearpage}
 
+% ---- citations / references (pandoc --citeproc output)
+\newlength{\cslhangindent}\setlength{\cslhangindent}{1.5em}
+\newenvironment{CSLReferences}[2]{%
+  \setlength{\parindent}{0pt}\setlength{\parskip}{0.7em}\raggedright
+  \everypar{\setlength{\hangindent}{\cslhangindent}}%
+  \renewcommand{\bibitem}[2][]{\par}}{\par}
+\providecommand{\href}[2]{#2}
+\providecommand{\phantomsection}{}
+\providecommand{\hypertarget}[2]{#2}
+\providecommand{\CSLBlock}[1]{#1\hfill\break}
+\providecommand{\CSLLeftMargin}[1]{#1 }
+\providecommand{\CSLRightInline}[1]{#1}
+\providecommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+\newcommand{\ReferencesPage}{%
+  \clearpage\thispagestyle{empty}%
+  {\sffamily\bfseries\large\color{acc}\RefsTitle\par}\vspace{4mm}%
+  {\small\input{build/tex/references.tex}\par}%
+  \clearpage}
 % ---- handout text area
 %  \HandoutCols = 1: one column.  2: two flowing columns.
 %  0 ("auto"): two columns; if the text fits in the left column, the right column becomes a NOTES area.
