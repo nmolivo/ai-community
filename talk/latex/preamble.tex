@@ -4,6 +4,7 @@
 % =====================================================================================
 \usepackage{geometry}
 \usepackage{xcolor}
+\usepackage{amsmath,amssymb}
 \usepackage{fontspec}
 \usepackage{fancyhdr}
 \usepackage{graphicx}
@@ -115,6 +116,27 @@
   \vspace{3mm}%
   {\sffamily\color{ink}\TalkSpeaker\par\TalkEvent\par\TalkDate\par}%
   \clearpage}
+
+% ---- code blocks as breakable boxes: padding top and bottom of every fragment, also when split across columns/pages
+\usepackage{tcolorbox}
+\tcbuselibrary{listings,breakable,skins}
+\newtcblisting{CodeBox}[1][]{enhanced jigsaw, breakable, listing only,
+  colback=codebg, colframe=codebg, boxrule=0pt, arc=0pt, sharp corners,
+  borderline west={2.6pt}{0pt}{acc},
+  left=1.5mm, right=2mm, top=3mm, bottom=3mm, boxsep=0pt,
+  before skip=0.9em, after skip=0.7em,
+  listing options={style=talk, backgroundcolor={}, frame=none, xleftmargin=18pt,
+    framexleftmargin=0pt, framextopmargin=0pt, framexbottommargin=0pt,
+    aboveskip=0pt, belowskip=0pt, #1}}
+
+% ---- shaded equation box:  ::: {.eq title="Name"} ... :::  in notes.md
+\usepackage{tcolorbox}
+\definecolor{eqbg}{HTML}{DDF4EE}     % bluish pastel green
+\definecolor{eqbar}{HTML}{BFE6DC}
+\definecolor{eqink}{HTML}{245F57}
+\newtcolorbox{EqBox}[1]{colback=eqbg, colframe=eqbar, coltitle=eqink, colbacktitle=eqbar,
+  boxrule=0.6pt, arc=2mm, left=3mm, right=3mm, top=1mm, bottom=1mm, boxsep=1mm,
+  title={#1}, fonttitle=\sffamily\bfseries\small, before skip=6pt, after skip=6pt}
 
 % ---- citations / references (pandoc --citeproc output)
 \newlength{\cslhangindent}\setlength{\cslhangindent}{1.5em}

@@ -19,9 +19,7 @@ Welcome to the talk, My name is Natalie Olivo out of Alicante, Spain. This is my
 ## Handout
 I've been at Intellias for just over 6 months, and I've already had the chance to see a few presentations like this one. Here are some of my favorites. ​
 
-When AI Agents Collaborate: From Single Agents to Self-Improving systems where the main takeaway is ​
-
-Without governance, self improvement becomes drift.​
+When AI Agents Collaborate: From Single Agents to Self-Improving systems where the main takeaway is: ​Without governance, self improvement becomes drift.​
 
 This was available to the public, and a very valuable PSA announcement for product designers​
 
@@ -98,19 +96,20 @@ Now, why should you trust me to teach you about multi-modal building blocks? Bec
 # 5 | Table of Contents
 
 ## Handout
-To me, it doesn't feel like a lot of these AI concepts are new, just a translation. And I'll be presenting the theory in a way that has helped me realize just how interconnected it all is.​​
+To me, it doesn't feel like a lot of these AI concepts are new, just a translation. It was through **Stable Diffusion** that I really got to connect and see how AI advances in text and images borrow techniques from one another and pushed eachother forward. The folks at Microsoft agreed. [@liu2021swin]
 
 
-We'll start with reviewing where Textual Inversion, a fine-tuning technique thrives. ​
+- We'll start with reviewing where Textual Inversion, a fine-tuning technique thrives. ​
 
+- We'll then review different parts of Stable Diffusion were trianed. It's quite a Frankenstein method, tying together NLP, CNNs, Transformers, image, text – so it's ok if you're a little rusty. ​
 
-We'll then review the technical components. It's perfect for that because it's a Frankenstein method, tying together NLP, CNNs, Transformers, image, text – so it's ok if you're a little rusty. ​
+- And even if you're not rusty, revisiting text and images side by side will offer a fresh perspective that strengthens your understanding.
 
+- We'll review all the ways of fine-tuning, and what they look like, before taking a deep dive into Textual Inversion​
 
-We'll review all the ways of fine-tuning, and what they look like, before taking a deep dive into Textual Inversion​
+- And I'll go into some tips and tricks on my fine-tuning method of choice.
 
-
-And I'll go into some tips and tricks to the fine-tuning.​
+- Finally, I'll share some results.​
 
 ## Script
 
@@ -205,11 +204,9 @@ If you think of the temperature of the marble as protons revolving around it at 
 
 The attention heads might mean there are 12 blankets on the beach, or 12 layers to this blanket, to capture the meaningful patterns of the 2D language. The inference step combines them all to make the best one-shot response to the query. 
 
-One symptom of very high dimensions is that asking the same question twice improves the answer. And this behavior is not entirely understood. Maybe it finds some sort of local minima the first time around. So, there is a point where model complexity necessitates prompt complexity. (Stanford, 2026) 
+One symptom of very high dimensions is that asking the same question twice improves the answer. And this behavior is not entirely understood. Maybe it finds some sort of local minima the first time around. So, there is a point where model complexity necessitates prompt complexity. [@stanford2026cs329a, at 12:30]
 
-Fine tuning has the opportunity to make a world of a difference. [@stanford2026cs329a, at 12:30]
-
-Stanford. (2026, August 3). Stanford CS329A: Self-improving AI agents—Part 1, course overview [Video]. YouTube. https://www.youtube.com/watch?v=6YnLB0XbTnI
+Fine tuning has the opportunity to make a world of a difference. 
 
 ## Script
 
@@ -219,7 +216,7 @@ Stanford. (2026, August 3). Stanford CS329A: Self-improving AI agents—Part 1, 
 
 Long live tokenization. The objective remains: put the input into embedding space, and let the attention heads convert them to QKV. 
 
-What makes Stable Diffusion different is instead of applying the tokenization to the whole image, it uses a Variational Autoencoder to translate the image to latent space. More on that later.
+What makes Stable Diffusion different is instead of applying the tokenization to the whole image, it uses a **Variational Autoencoder** to translate the image to latent space. More on that later.
 
 Text:
 
@@ -332,13 +329,25 @@ Now, let's think about how to fix under or overfit when none of the parameters a
 # 12 | Loss functions
 
 ## Handout
-Creating a loss surface is task dependent, you must be able to calculate the difference between a correct prediction and an incorrect one across a continuous and sloped plane.
+Creating a loss surface is task dependent, you must be able to calculate the difference between a correct prediction and an incorrect one across a continuous and sloped plane. As a reminder, this plane is not typically 3 dimensions.
 
-This slide is for reference, and completeness. Loss functions represent what you're optimizing to reach your objective. Cross entropy for example, is a measure that grows when the prediction is confidently wrong and shrinks when it is confidently correct. It's differentiable over all model parameters. Training against it creates greater separationg of the different classes' representations in latent space.
 
-The loss functions must match the nature of the prediction, discrete or continuous. For example, when each example can have several labels at once, binary cross-entropy calculates a probability for each label.
+This slide is for reference, and completeness. Loss functions represent what you're optimizing to reach your objective. 
 
-Contrastive learning is used in CLIP, it pulls matching pairs together and pushes mismatched pairs apart. 
+Cross entropy for example, is a measure that grows when the prediction is confidently wrong and shrinks when it is confidently correct. It's differentiable over all model parameters. Training against it creates greater separationg of the different classes' representations in latent space.
+
+::: {.eq title="Cross Entropy"}
+$$H(q, p) = -\sum_{i=1}^{C} q_i \log p_i$$
+
+- $H(q,p)$: the cross entropy, i.e. the loss
+- $q$: the true distribution (1 for the correct class, 0 elsewhere)
+- $p$: the model's predicted probabilities
+- $C$: the number of classes
+:::
+
+- The loss functions must match the nature of the prediction, discrete or continuous. For example, when each example can have several labels at once, binary cross-entropy calculates a probability for each label.
+
+- Contrastive learning is used in CLIP, which is just like cross-entropy: it pulls matching image/text pairs together and pushes mismatched pairs apart. What makes it contrastive is: it's only using the non-matching pairs from the training batch it appears in.
 
 
 ## Script
@@ -381,6 +390,25 @@ What do we mean by Optimizer? Usually ADAM - Adaptive Moment Estimation. It give
 - Layers on top of learning rate and schedules.
 - Converges faster with less tuning 
 
+### Loading the ingredients for Stable Diffusion:
+Not the same ones as the demo notebook.
+
+```python
+from transformers import CLIPTextModel, CLIPTokenizer
+from diffusers import AutoencoderKL, UNet2DConditionModel, PNDMScheduler
+
+# 1. Load the autoencoder model which will be used to decode the latents into image space. 
+vae = AutoencoderKL.from_pretrained("CompVis/stable-diffusion-v1-4", subfolder="vae")
+
+# 2. Load the tokenizer and text encoder to tokenize and encode the text. 
+tokenizer = CLIPTokenizer.from_pretrained("openai/clip-vit-large-patch14")
+text_encoder = CLIPTextModel.from_pretrained("openai/clip-vit-large-patch14")
+
+# 3. The UNet model for generating the latents.
+unet = UNet2DConditionModel.from_pretrained("CompVis/stable-diffusion-v1-4", subfolder="unet")
+```
+The Stable Diffusion Notebook: [@huggingface2022sdnotebook]
+
 ## Script
 
 # 15 | Stable Diffusion UNet
@@ -388,11 +416,24 @@ What do we mean by Optimizer? Usually ADAM - Adaptive Moment Estimation. It give
 ## Handout
 Special because it operates completely in latent space, and uses image downsampling on the left side, the encoder, and upsampling on the right side, the decoder. With cross-attention to inform the decoder of the more global features captured from the encoder side.
 
-- At the larger dimensions, it captures local, fine-graiuned structures like texture, color transitions, noise patterns, small details
+- At the larger dimensions, it captures local, fine-grained structures like texture, color transitions, noise patterns, small details
    - Carries the least semantic meaning
 - At the mid dimensions, the skip connections cary the high-resolution encoder features to the decoder.
 - At the smaller dimensions, it learns global structure, like overall composition, object layout, pose, scene type, and "what is where"
    - Text prompt has the strongest effect here.
+
+### Initiate the Stable Diffusion Pipeline
+```python
+pipe = StableDiffusionPipeline.from_pretrained(
+    pretrained_model_name_or_path,
+    text_encoder=text_encoder.to(torch.float16),
+    tokenizer=tokenizer, # with <nmo> token added
+    scheduler=DPMSolverMultistepScheduler.from_pretrained(
+        pretrained_model_name_or_path, subfolder="scheduler"),
+    torch_dtype=torch.float16,
+).to("cuda")
+```
+The Textual Inversion notebook [@huggingface2022textualinversion]
 
 ## Script
 
@@ -414,15 +455,21 @@ Inference takes a matter of seconds
 ## Handout
 After this slide, you should be able to see why I insisted we cover each ingredient of Stable Diffusion. This presentation covers the simplest fine-tuning, but since you now know about each ingredient, you can begin to see how each of them can be opened for customization.
 
-Even in Textual inversion, you can add a scalar increase to the embedding of your new token, so there's emphasis on it, more than anything else, each time it appears in the prompt.
+- Even in Textual inversion, you can add a scalar increase to the embedding of your new token, so there's emphasis on it, more than anything else, each time it appears in the prompt.
 
-But something to balance with that is the CFG scale. This is the classifier free guideance scale with Stable Diffusion ranging from 1-30, and at lower levels, it ignores your prompt.
+- But something to balance with that is the CFG scale. This is the classifier free guideance scale with Stable Diffusion ranging from 1-30, and at lower levels, it ignores your prompt.
 
-Many of the training hyperparameters and inference parameters could use optimizing, and do not have completely independent effects. Specifically for this use case, validating the quality would be very manual and subjective.
+- Many of the training hyperparameters and inference parameters could use optimizing, and do not have completely independent effects. Specifically for image generation, validating the quality can be very manual and subjective.
 
-So you're left with fine tuning options that are a bit more heavy handed. In business decisions like these, there's a balance to strike between over-engineering and "playing it safe", and depending on your bias, they may be the same thing. 
+- So you're left with fine tuning options that are a bit more heavy handed. In business decisions like these, there's a balance to strike between over-engineering and "playing it safe", and depending on your bias, they may be the same thing. 
 
-Here's a question for the audience: If you had to choose, Do we adopt a more complex fine-tuning method? or build out an experimentation framework so that swift, organized experimentation can compare the full potential of the simplest fine-tuning method first? 
+Here's a question for the audience: If you had to choose, Do we...
+
+A. adopt a more complex fine-tuning method? or 
+
+B. build out an experimentation framework so that swift, organized experimentation can compare the full potential of the simplest fine-tuning method first?
+
+
 
 ## Script
 
@@ -443,13 +490,57 @@ Here's a question for the audience: If you had to choose, Do we adopt a more com
 # 20 | Textual Inversion training hyperparameters
 
 ## Handout
+### Define training hyperparameters in code
+```python
+# @title 🌟 Set training hyperparameters
+# Define hyperparameters for our training
+
+hyperparameters = {
+    "learning_rate": 2e-4,
+    "scale_lr": True,
+    "max_train_steps": 1500,
+    "save_steps": 250,
+    "train_batch_size": 4,
+    "gradient_accumulation_steps": 1,
+    "gradient_checkpointing": True,
+    "mixed_precision": "fp16",
+    "seed": 42,
+    "output_dir": model_save_path,
+    "weight_decay": 0
+}
+```
 
 ## Script
 
 # 21 | Customization
 
 ## Handout
+### Run the Stable Diffusion Pipeline - Inference
+```python
+# Don't forget to use the placeholder token <nmo> in your prompt.
+# CLIP has a 77 token prompt limit.
+prompt = "an <nmo> style tarot image a young farmer leaning on a hoe, studying a green bush with seven pentacles in it"
+num_samples = 3 #@param {type:"number"}
+num_rows = 1 #@param {type:"number"}
+```
+- Classifier-free guidance controls how strongly the model follows your text prompt during generation.
+   - Low values (1-3) looser, more varied and creative, but the image may ignore parts of the prompt
+   - Typical values (7-8) for SD 1.5/2.1: a good balance of prompt adherence and image quality.
+   - High values (12+): follows the prompt very literally, but images tend to get oversaturated, overcontrasted and artifacty.
+   - A value of 1 or less: best for SD-Turbo; the guidance term does nothing, so the pipeline skips the unconditioned pass entirely. That makes generation about twice as fast.
 
+```python
+cfg = 3 
+inference_steps = 13 
+
+all_images = []
+for _ in range(num_rows):
+    images = pipe([prompt] * num_samples, negative_prompt=[NEGATIVE_PROMPT] * num_samples, num_inference_steps=inference_steps, guidance_scale=cfg).images
+    all_images.extend(images)
+
+grid = image_grid(all_images, num_rows, num_samples)
+grid
+```
 
 ## Script
 
