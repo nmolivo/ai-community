@@ -412,7 +412,17 @@ Inference takes a matter of seconds
 # 17 | Text to Image fine tuning
 
 ## Handout
+After this slide, you should be able to see why I insisted we cover each ingredient of Stable Diffusion. This presentation covers the simplest fine-tuning, but since you now know about each ingredient, you can begin to see how each of them can be opened for customization.
 
+Even in Textual inversion, you can add a scalar increase to the embedding of your new token, so there's emphasis on it, more than anything else, each time it appears in the prompt.
+
+But something to balance with that is the CFG scale. This is the classifier free guideance scale with Stable Diffusion ranging from 1-30, and at lower levels, it ignores your prompt.
+
+Many of the training hyperparameters and inference parameters could use optimizing, and do not have completely independent effects. Specifically for this use case, validating the quality would be very manual and subjective.
+
+So you're left with fine tuning options that are a bit more heavy handed. In business decisions like these, there's a balance between over-engineering and "playing it safe", and depending on your bias, they may be the same thing. 
+
+Here's a question for the audience: If you had to choose, Do we adopt a more complex fine-tuning method? or build out an experimentation framework so that swift, organized experimentation can compare the full potential of the simplest fine-tuning method first? 
 
 ## Script
 
