@@ -420,7 +420,7 @@ But something to balance with that is the CFG scale. This is the classifier free
 
 Many of the training hyperparameters and inference parameters could use optimizing, and do not have completely independent effects. Specifically for this use case, validating the quality would be very manual and subjective.
 
-So you're left with fine tuning options that are a bit more heavy handed. In business decisions like these, there's a balance between over-engineering and "playing it safe", and depending on your bias, they may be the same thing. 
+So you're left with fine tuning options that are a bit more heavy handed. In business decisions like these, there's a balance to strike between over-engineering and "playing it safe", and depending on your bias, they may be the same thing. 
 
 Here's a question for the audience: If you had to choose, Do we adopt a more complex fine-tuning method? or build out an experimentation framework so that swift, organized experimentation can compare the full potential of the simplest fine-tuning method first? 
 
