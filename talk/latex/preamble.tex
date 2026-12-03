@@ -37,6 +37,7 @@
 \TryFont{\FontHeading}{\setsansfont{\FontHeading}}{\setsansfont{Latin Modern Sans}}
 \TryFont{\FontCode}{\setmonofont[Scale=MatchLowercase]{\FontCode}}{\setmonofont[Scale=MatchLowercase]{Latin Modern Mono}}
 % the speaker script gets its own family so it never looks like the handout text
+\TryFont{Nunito}{\newfontfamily\EqText{Nunito}}{\newcommand{\EqText}{\sffamily}}
 \TryFont{\FontScript}{\newfontfamily\ScriptText{\FontScript}}{\newfontfamily\ScriptText{Latin Modern Roman}}
 
 \setlength{\parindent}{0pt}
@@ -47,6 +48,11 @@
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \providecommand{\passthrough}[1]{#1}
 \providecommand{\pandocbounded}[1]{#1}
+
+% ---- block quotes:  > text  in notes.md
+\renewenvironment{quote}{\par\begin{tcolorbox}[enhanced jigsaw, breakable, colback=white, colframe=white,
+  boxrule=0pt, sharp corners, borderline west={2.5pt}{0pt}{teal},
+  left=4mm, right=2mm, top=0.5mm, bottom=0.5mm, before skip=6pt, after skip=6pt]}{\end{tcolorbox}\par}
 
 % ------------------------------------------------------------------ code blocks
 %  \codesize is redefined by the speaker column so code shrinks together with the script text.
@@ -60,7 +66,7 @@
   commentstyle=\color{codecomment}\itshape,
   identifierstyle=\color{ink},
   numberstyle=\ttfamily\fontsize{6.5}{8}\selectfont\color{codenum},
-  numbers=left, numbersep=6pt, stepnumber=1,
+  numbers=left, numbersep=4pt, stepnumber=1,
   backgroundcolor=\color{codebg},
   frame=l, framerule=2.6pt, rulecolor=\color{acc},
   xleftmargin=27pt, framexleftmargin=24pt, framexrightmargin=0pt,
@@ -125,7 +131,7 @@
   borderline west={2.6pt}{0pt}{acc},
   left=1.5mm, right=2mm, top=3mm, bottom=3mm, boxsep=0pt,
   before skip=0.9em, after skip=0.7em,
-  listing options={style=talk, backgroundcolor={}, frame=none, xleftmargin=18pt,
+  listing options={style=talk, backgroundcolor={}, frame=none, xleftmargin=12pt,
     framexleftmargin=0pt, framextopmargin=0pt, framexbottommargin=0pt,
     aboveskip=0pt, belowskip=0pt, #1}}
 
@@ -298,3 +304,5 @@
   \ifSpeakerHandout\vspace{4mm}{\small\input{build/tex/handout-#1.tex}\par}\fi
   \ContinueScript{#2}%
   \clearpage}
+
+\usepackage[colorlinks=true,urlcolor=acc,linkcolor=acc,citecolor=acc,unicode]{hyperref}

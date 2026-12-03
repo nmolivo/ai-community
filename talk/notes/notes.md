@@ -183,12 +183,11 @@ Before now, the fortune teller has been the oracle or guide in this vulnerable s
 
 ​
 
-This demo keeps all your images in the compute, which is spun up and down, with ephemeral memory. It stores your ~3kb custom embedding locally, and can read it when the inference step is initiated.​
+This demo keeps all your images in the compute, which is spun up and down, with ephemeral memory. It stores your ~3KB custom embedding locally, and can read it when the inference step is initiated.​
 
 ## Script
 
 # 8 | QKV visualization
-
 ## Handout
 This slide should be interpreted as art and there may be disagreements. I present to you another way to imagine Queries, Keys, Values. ​I think of it as a blanket spread on a beach.
 
@@ -390,24 +389,41 @@ What do we mean by Optimizer? Usually ADAM - Adaptive Moment Estimation. It give
 - Layers on top of learning rate and schedules.
 - Converges faster with less tuning 
 
-### Loading the ingredients for Stable Diffusion:
-Not the same ones as the demo notebook.
+### Q: How do you make sure all the ingredients match?
+A: The pre-trained model includes all the components required to setup a complete diffusion pipeline. They are stored in the following folders:
+
+- `text_encoder`: Stable Diffusion uses CLIP, but other diffusion models may use other encoders such as BERT.
+- `tokenizer`. It must match the one used by the `text_encoder` model.
+- `scheduler`: The scheduling algorithm used to progressively add noise to the image during training.
+- `unet`: The model used to generate the latent representation of the input.
+- `vae`: Autoencoder module that we'll use to decode latent representations into real images.
+
+We can load the components by using the subfolder argument to `from_pretrained`.
 
 ```python
-from transformers import CLIPTextModel, CLIPTokenizer
-from diffusers import AutoencoderKL, UNet2DConditionModel, PNDMScheduler
+text_encoder = CLIPTextModel.from_pretrained(
+    pretrained_model_name_or_path,
+    subfolder="text_encoder")
 
-# 1. Load the autoencoder model which will be used to decode the latents into image space. 
-vae = AutoencoderKL.from_pretrained("CompVis/stable-diffusion-v1-4", subfolder="vae")
+tokenizer = CLIPTokenizer.from_pretrained(
+    pretrained_model_name_or_path,
+    subfolder="tokenizer",)
 
-# 2. Load the tokenizer and text encoder to tokenize and encode the text. 
-tokenizer = CLIPTokenizer.from_pretrained("openai/clip-vit-large-patch14")
-text_encoder = CLIPTextModel.from_pretrained("openai/clip-vit-large-patch14")
+noise_scheduler = DDPMScheduler.from_config(
+    pretrained_model_name_or_path,
+    subfolder="scheduler")
 
-# 3. The UNet model for generating the latents.
-unet = UNet2DConditionModel.from_pretrained("CompVis/stable-diffusion-v1-4", subfolder="unet")
+vae = AutoencoderKL.from_pretrained(
+    pretrained_model_name_or_path,
+    subfolder="vae",
+    torch_dtype=torch.float16)
+
+unet = UNet2DConditionModel.from_pretrained(
+    pretrained_model_name_or_path,
+    subfolder="unet",
+    torch_dtype=torch.float16)
 ```
-The Stable Diffusion Notebook: [@huggingface2022sdnotebook]
+Textual-inversion fine-tuning for Stable Diffusion using d🧨ffusers notebook [@huggingface2022textualinversion]
 
 ## Script
 
@@ -433,7 +449,7 @@ pipe = StableDiffusionPipeline.from_pretrained(
     torch_dtype=torch.float16,
 ).to("cuda")
 ```
-The Textual Inversion notebook [@huggingface2022textualinversion]
+Textual-inversion fine-tuning for Stable Diffusion using d🧨ffusers notebook [@huggingface2022textualinversion]
 
 ## Script
 
@@ -447,7 +463,16 @@ Inference takes a matter of seconds
 - Starting at the top of the U again, with a slightly cleaner latent, the UNET denoises again.
 - Controlled with number of steps, 20-50 and steered with text prompt.
 
+One thing that can be changed in and out is the noise scheduler.  
 
+> The U-Net iteratively denoises the random latent image representations while being conditioned on the text embeddings. The output of the U-Net, being the noise residual, is used to compute a denoised latent image representation via a scheduler algorithm. Many different scheduler algorithms can be used for this computation, each having its pros and cons. For Stable Diffusion, we recommend using one of:
+
+> - PNDM scheduler.
+> - K-LMS scheduler.
+> - Heun Discrete scheduler.
+> - DPM Solver Multistep scheduler. This scheduler is able to achieve great quality in less steps. You can try with 25 instead of the default 50!
+
+The Stable Diffusion Notebook: [@huggingface2022sdnotebook]
 ## Script
 
 # 17 | Text to Image fine tuning
@@ -456,6 +481,11 @@ Inference takes a matter of seconds
 After this slide, you should be able to see why I insisted we cover each ingredient of Stable Diffusion. This presentation covers the simplest fine-tuning, but since you now know about each ingredient, you can begin to see how each of them can be opened for customization.
 
 - Even in Textual inversion, you can add a scalar increase to the embedding of your new token, so there's emphasis on it, more than anything else, each time it appears in the prompt.
+
+```python
+original = pipe.text_encoder.get_input_embeddings().weight[tok_id].detach().clone()
+pipe.text_encoder.get_input_embeddings().weight.data[tok_id] = original * 1.3
+```
 
 - But something to balance with that is the CFG scale. This is the classifier free guideance scale with Stable Diffusion ranging from 1-30, and at lower levels, it ignores your prompt.
 
@@ -476,7 +506,54 @@ B. build out an experimentation framework so that swift, organized experimentati
 # 18 | Fine Tuning: Textual Inversion
 
 ## Handout
+### Settings for the new concept
+```python
+what_to_teach = "style" 
+#We use angle brackets to differentiate a token from other words/tokens, to avoid collision.
+placeholder_token = "<nmo>" 
+# a word that can summarise what your new concept is, to be used as a starting point
+initializer_token = "muse"
+```
 
+### Add placeholder token in tokenizer
+```python
+num_added_tokens = tokenizer.add_tokens(placeholder_token)
+```
+
+### Get token ids for our placeholder and initializer token. 
+```python
+# Convert the initializer_token, placeholder_token to ids
+token_ids = tokenizer.encode(initializer_token, add_special_tokens=False)
+initializer_token_id = token_ids[0]
+placeholder_token_id = tokenizer.convert_tokens_to_ids(placeholder_token)
+```
+We have added the `placeholder_token` in the tokenizer so we resize the token embeddings here, this will a include new embedding vector in the token embeddings for our `placeholder_token`
+```python
+text_encoder.resize_token_embeddings(len(tokenizer))
+```
+
+### Initialise the newly added placeholder token with the embeddings of the initializer token
+```python
+token_embeds = text_encoder.get_input_embeddings().weight.data
+token_embeds[placeholder_token_id] = token_embeds[initializer_token_id]
+```
+### Freeze the rest
+```python
+def freeze_params(params):
+    for param in params:
+        param.requires_grad = False
+
+# Freeze vae and unet
+freeze_params(vae.parameters())
+freeze_params(unet.parameters())
+# Freeze all parameters except for the token embeddings in text encoder
+params_to_freeze = itertools.chain(
+    text_encoder.encoder.parameters(),
+    text_encoder.final_layer_norm.parameters(),
+    text_encoder.embeddings.position_embedding.parameters(),
+)
+freeze_params(params_to_freeze)
+```
 
 ## Script
 
@@ -490,7 +567,10 @@ B. build out an experimentation framework so that swift, organized experimentati
 # 20 | Textual Inversion training hyperparameters
 
 ## Handout
-### Define training hyperparameters in code
+There are different sizes of Stable Diffusion models, and each will need different training hyperparameters and inference parameters to reach comparable results. 
+
+
+### Define training hyperparameters
 ```python
 # @title 🌟 Set training hyperparameters
 # Define hyperparameters for our training
@@ -520,8 +600,8 @@ hyperparameters = {
 # Don't forget to use the placeholder token <nmo> in your prompt.
 # CLIP has a 77 token prompt limit.
 prompt = "an <nmo> style tarot image a young farmer leaning on a hoe, studying a green bush with seven pentacles in it"
-num_samples = 3 #@param {type:"number"}
-num_rows = 1 #@param {type:"number"}
+num_samples = 3 
+num_rows = 1 
 ```
 - Classifier-free guidance controls how strongly the model follows your text prompt during generation.
    - Low values (1-3) looser, more varied and creative, but the image may ignore parts of the prompt

@@ -26,7 +26,15 @@ function Div(el)
   if el.classes:includes("eq") then
     local title = esc(el.attributes["title"] or "")
     local out = { pandoc.RawBlock("latex", "\\begin{EqBox}{" .. title .. "}") }
-    for _, b in ipairs(el.content) do table.insert(out, b) end
+        for _, b in ipairs(el.content) do
+      if b.t == "BulletList" or b.t == "OrderedList" then      -- the definitions: small rounded text
+        table.insert(out, pandoc.RawBlock("latex", "{\\EqText\\footnotesize"))
+        table.insert(out, b)
+        table.insert(out, pandoc.RawBlock("latex", "}"))
+      else
+        table.insert(out, b)
+      end
+    end
     table.insert(out, pandoc.RawBlock("latex", "\\end{EqBox}"))
     return out
   end
